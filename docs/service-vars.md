@@ -126,8 +126,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `ALERTS_RECEIVER` | Input of the alerts pipeline | `nop` | Only used for `SaaS` deployment, `nop` (off) or `otlp` (on)
 `ALERTS_EXPORTER` | Output of the alerts pipeline | `nop` | Only used for `SaaS` deployment, `nop` (off) or `otlp_grpc/alerts` (on)
 `ALERTS_CONNECT_ENDPOINT` | `highflame-connect` gRPC endpoint for alert spans | `highflame-connect:4317` | Only used for `SaaS` deployment, 
-`ALERTS_QUEUE_BYTES` | Byte cap of the alert send queue; when full, new alert spans are dropped | `16777216` (16 MiB) | Only used for `SaaS` deployment, Positive integer, in bytes
-
+`ALERTS_QUEUE_BYTES` | Byte cap of the alert send queue; when full, new alert spans are dropped | `16777216` | (16 MiB). Only used for `SaaS` deployment, Positive integer, in bytes
 
 ### highflame-collector-ingest
 
