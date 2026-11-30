@@ -42,16 +42,60 @@ keys:
 
 # Token issuance settings
 token:
-  # MUST match Shield's HIGHFLAME_AUTH_JWT_ISSUER in docker-compose.yaml. This is
-  # the issuer stamped into every RS256 token AuthN mints, and Shield pins it.
-  # The upstream default is http://localhost:8051, which is correct for a laptop
-  # and wrong here: Shield resolves AuthN by service name, so a localhost issuer
-  # means Shield rejects every token it is handed. Same failure mode as the
-  # Keycloak issuer mismatch, one layer further in.
-  issuer: http://highflame-authn:8051
+  # No `issuer` here: docker-compose.yaml sets it as HIGHFLAME_ISSUER, built
+  # from HIGHFLAME_HOST_IP the same way as every other browser-facing URL —
+  # ${CONN_PROTOCOL}://${HIGHFLAME_HOST_IP}, the single origin nginx serves.
+  #
+  # The issuer is more than the `iss` claim. AuthN is the OAuth authorization
+  # server, and its discovery document builds every endpoint from the issuer
+  # ({issuer}/oauth2/authorize, /oauth2/token, /oauth2/device_authorization,
+  # /oauth2/public/register). A browser, a CLI on someone's laptop or an MCP
+  # client has to be able to open those URLs, so the issuer must be the address
+  # OTHER machines reach this host by. It used to be http://highflame-authn:8051,
+  # a name that resolves only inside the compose network: tokens verified, but
+  # every interactive login and MCP OAuth discovery pointed clients at a host
+  # they could not reach, and Firehog refused to mirror the metadata because
+  # its configured authorization server (http://localhost:8051) did not match.
+  #
+  # The containers that pin it — Shield (HIGHFLAME_AUTH_JWT_ISSUER) and Firehog
+  # (oauth.jwt_issuer, oauth.authorization_server) — get the same value. They
+  # still fetch AuthN's JWKS by container name; only Firehog's metadata mirror
+  # and AuthN's own management-token verifier fetch through the issuer URL,
+  # reaching nginx via the host address the way Admin already reaches Keycloak.
   base_url: http://localhost:8051
   default_ttl: 3600
   max_ttl: 7776000  # 90 days — CLI authorization_code tokens need long TTL
+
+# Client ID Metadata Documents (CIMD). CLOSED in this bundle.
+#
+# CIMD lets an OAuth client skip registration by presenting an https:// URL as
+# its client_id; AuthN then FETCHES that URL to read the client's metadata. The
+# fetch is the feature, so an open CIMD posture is by construction a way for a
+# request to make AuthN reach a host of its choosing.
+#
+# AuthN ships CIMD enabled with an empty cimd.allowed_domains, and empty means
+# "any public host may publish", not "none may". It has a guard that refuses to
+# boot in that state, but the guard only arms when server.env is production, and
+# this bundle runs server.env: development (line 7). So without this block the
+# bundle inherits the open posture with nothing to catch it.
+#
+# That matters here and almost nowhere else. verify/no-egress.sh cannot see this
+# one: it scans compose and config for hosts that are not in the stack, and a
+# CIMD client_id is never in a file. A caller supplies it at request time, to
+# /oauth2/authorize, before any credential is checked. That endpoint is not
+# routed by nginx, but docker-compose.yaml publishes 8051 on the host, which
+# puts it there anyway.
+#
+# An air-gapped evaluation has no public client ecosystem to onboard, so closed
+# costs nothing. If you do need CIMD, prefer naming the publishers over
+# re-enabling it open:
+#   cimd:
+#     enabled: true
+#     allowed_domains: ["clients.your-org.example"]
+#
+# See highflame-authn#199.
+cimd:
+  enabled: false
 
 # Internal Service Authentication
 #
@@ -71,12 +115,15 @@ auth:
   # takes account_id/project_id/sub verbatim from the assertion), and the JWKS URL
   # is plaintext http, which is only safe inside the compose network.
   #
-  # RFC 7523 JWT-bearer principal resolver. Without trusted_issuers the resolver
-  # is not registered and /oauth2/authorize accepts only the api_key principal,
-  # so Studio's CLI-auth assertion is rejected and every `overwatch login`
-  # against the local stack dies at the token exchange with "invalid
-  # authorization code". Studio stamps iss=highflame-studio (packages/auth
-  # cli-auth assertion.ts) and serves its public JWK at /.well-known/jwks.json.
+  # RFC 7523 JWT-bearer principal resolver. AuthN is the only authorization
+  # server and has no login screen: /oauth2/authorize sends the browser to
+  # Studio's /cli-auth page, and Studio returns a signed assertion naming the
+  # user. Without trusted_issuers the resolver is not registered, so AuthN
+  # never redirects to Studio, does not serve or advertise its public client
+  # registration endpoint, and every interactive login (`overwatch login`,
+  # device login, MCP clients) fails. Studio stamps iss=highflame-studio
+  # (packages/auth cli-auth assertion.ts) and serves its public JWK at
+  # /.well-known/jwks.json.
   assertion_resolver:
     audience: highflame-authn
     jwks_refresh_interval: 1m
@@ -100,7 +147,8 @@ backchannel:
     cacertpath: ""  # Env var REDIS_CACERT overrides
 
 # OAuth clients to seed on startup (idempotent).
-# Public PKCE clients used by Studio's authorization_code flow.
+# Public PKCE clients that sign in through AuthN's authorization_code flow
+# (Studio only hosts the sign-in page).
 oauth_clients:
   # Shield's CIBA client_id — AuthN's /oauth2/bc-authorize hard-fails
   # on unknown client_id (zeroid invalid_client). Mirror of the
@@ -143,14 +191,16 @@ oauth_clients:
   #
   # SCOPES ARE LOAD-BEARING: zeroid intersects the requested scopes with this
   # registered surface (internal/service/oauth.go, intersectScopes) and DROPS
-  # the rest SILENTLY. A sandbox scope missing here does not error — it just
-  # never reaches the token. The assertion cannot widen this either: AuthN
+  # the rest SILENTLY. A scope missing here does not error; it just never
+  # reaches the token. The assertion cannot widen this either: AuthN
   # deliberately ignores scopes in the JWT assertion
   # (jwt_assertion_resolver.go: "scopes would let a trusted intermediary widen
   # authority"), so this list is the only source.
   #
-  # Split read/launch/terminate rather than one sandbox:* so a future CI
-  # credential can list without being able to spend money launching (forge#65).
+  # account:read only (forge#247): no service checked the old sandbox:* scopes.
+  # Do not empty this list: zeroid reads an empty registration as "no
+  # ceiling", not "no scope". Do not reuse a sandbox:* name for a new check:
+  # refresh copies scopes from the old token, so old sessions still hold them.
   #
   # redirect_uris: ONE loopback entry is enough. zeroid's redirectURIAllowed
   # implements RFC 8252 loopback flexibility — for a loopback candidate it
@@ -166,7 +216,7 @@ oauth_clients:
     grant_types: [authorization_code, refresh_token]
     access_token_ttl: 3600      # 1 hour — short; the CLI silently refreshes
     refresh_token_ttl: 2592000  # 30 days
-    scopes: [account:read, sandbox:read, sandbox:launch, sandbox:terminate]
+    scopes: [account:read]
     redirect_uris:
       - http://127.0.0.1:0/oauth/callback
       - http://localhost:0/oauth/callback
@@ -196,32 +246,48 @@ oauth_clients:
 # shows the configured trust, but a live ID-JAG exchange only succeeds once
 # these point at your real org. Replace the two highflame-demo.okta.com URLs
 # (and the audience if your resource app differs), then `make restart-authn`.
-external_issuers:
-  - issuer: https://highflame-demo.okta.com/oauth2/default            # TODO: your Okta org issuer
-    jwks_uri: https://highflame-demo.okta.com/oauth2/default/v1/keys  # TODO: <issuer>/v1/keys
-    # aud the Okta XAA resource app stamps on the ID-JAG for ZeroID-the-AS.
-    # Must equal this deployment's token.issuer (http://localhost:8051 locally).
-    audience: http://localhost:8051
-    algorithms: [RS256]
-    # Okta clamps refresh; 1h keeps placeholder JWKS-fetch noise low pre-activation.
-    jwks_cache_ttl: 1h
-    claim_mapping:
-      user_id: sub      # stable Okta user id
-      email: email
-      name: name
-    # Tenants permitted to redeem this IdP's ID-JAGs — the local dev account.
-    allowed_accounts:
-      - "12345678"
-    # auth_time/acr/amr carried through only if Okta sets them (RFC 9068).
-    propagate_claims:
-      - auth_time
-      - acr
-
+# DISABLED in this bundle, deliberately — uncomment to use your own IdP.
+#
+# This block used to ship active, pointing at a PLACEHOLDER public Okta org.
+# On an air-gapped stack that meant AuthN opened an outbound HTTPS connection
+# to highflame-demo.okta.com (18.209.113.128/.130/.131) to fetch JWKS at every
+# start, and again on each jwks_cache_ttl expiry. The old comment below even
+# noted the "placeholder JWKS-fetch noise" — the fetch was known about, it just
+# was not recognised as egress from a bundle whose entire claim is that it has
+# none. See highflame-authn#199.
+#
+# It was inert in the sense that mattered least: the URLs are placeholders, so
+# no ID-JAG exchange could succeed until you replace them. It was NOT inert in
+# the sense that mattered most: it reached the public internet on boot.
+#
+# To enable, uncomment and replace both highflame-demo.okta.com URLs with your
+# own org, and set audience to this deployment's token.issuer. An air-gapped
+# deployment can only use an issuer it can actually reach.
+# external_issuers:
+#   - issuer: https://highflame-demo.okta.com/oauth2/default            # TODO: your Okta org issuer
+#     jwks_uri: https://highflame-demo.okta.com/oauth2/default/v1/keys  # TODO: <issuer>/v1/keys
+#     # aud the Okta XAA resource app stamps on the ID-JAG for ZeroID-the-AS.
+#     # Must equal this deployment's issuer: ${CONN_PROTOCOL}://${HIGHFLAME_HOST_IP}
+#     # (HIGHFLAME_ISSUER in docker-compose.yaml), written out literally here.
+#     audience: http://<HIGHFLAME_HOST_IP>
+#     algorithms: [RS256]
+#     # Okta clamps refresh; 1h keeps placeholder JWKS-fetch noise low pre-activation.
+#     jwks_cache_ttl: 1h
+#     claim_mapping:
+#       user_id: sub      # stable Okta user id
+#       email: email
+#       name: name
+#     # Tenants permitted to redeem this IdP's ID-JAGs — the local dev account.
+#     allowed_accounts:
+#       - "12345678"
+#     # auth_time/acr/amr carried through only if Okta sets them (RFC 9068).
+#     propagate_claims:
+#       - auth_time
+#       - acr
+#
 # OpenTelemetry observability
 telemetry:
   enabled: true
-  endpoint: "highflame-collector:4317"
-  insecure: true
   service_name: highflame-authn
   sampling_rate: 1.0
 

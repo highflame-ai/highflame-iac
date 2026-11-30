@@ -17,6 +17,19 @@ shield:
   # request instead, since Cedar is default-deny.
   fail_closed: true
   timeout_seconds: 5
+  # Send the model's reply to Shield as well as the prompt. firehog defaults
+  # this to FALSE (firehog#545): on the hosted product the request side is the
+  # enforcement point, and the reply is relayed as-is. For an evaluation that
+  # is the wrong default — an evaluator running an agent through the gateway
+  # expects the reply, and the tool calls the model asks for, to be inspected
+  # the same way the SDK middleware inspects them. Without this, tool calls in
+  # the reply are never seen by Shield, and "delete the order" reaches the
+  # agent's tool untouched.
+  #
+  # Non-streaming responses only (firehog#561): a streamed reply is relayed
+  # live and cannot be scanned at any setting. Agent frameworks that call the
+  # model without `stream=True` (LangChain's `invoke`/`ainvoke`) are covered.
+  scan_responses: true
   internal_secret: ${HIGHFLAME_INTERNAL_SERVICE_SECRET}
   service_name: highflame-firehog
 # OAuth JWT authentication for MCP clients (RFC 9728 / MCP spec 2025-06-18)
@@ -30,14 +43,37 @@ shield:
 oauth:
   enabled: true
   resource_url: "http://localhost:8090"
-  # EMA / ID-JAG (ADR 0010): the Authorization Server is ZeroID (AuthN) — that
-  # is where the client redeems an Okta ID-JAG for a Highflame token, and where
-  # the id-jag grant profile is advertised. Was http://localhost:3013 (Studio).
-  authorization_server: "http://localhost:8051"
+  # AuthN is the only OAuth authorization server. This is advertised to MCP
+  # clients as `authorization_servers` and ALSO fetched by Firehog, which
+  # mirrors {this}/.well-known/oauth-authorization-server and refuses a
+  # document whose `issuer` differs. So it must be exactly AuthN's issuer
+  # (HIGHFLAME_ISSUER in docker-compose.yaml) and reachable both from client
+  # machines and from this container: the host's external origin, which
+  # bootstrap renders here from CONN_PROTOCOL and HIGHFLAME_HOST_IP. It was
+  # http://localhost:8051, which matched neither: inside this container
+  # localhost is Firehog, and AuthN's issuer was a container name, so the
+  # mirror answered 502 and MCP OAuth discovery failed.
+  authorization_server: "${HIGHFLAME_AUTHN_ISSUER}"
   jwks_url: "http://highflame-authn:8051/.well-known/jwks.json"
   jwks_refresh_seconds: 300
   # AuthN is the only token issuer (studio#1425 retired Studio's MCP mint).
-  jwt_issuer: "http://localhost:8051"
+  # MUST match AuthN's HIGHFLAME_ISSUER in docker-compose.yaml, which is the
+  # value AuthN stamps into every token it mints; Shield pins the same value
+  # through HIGHFLAME_AUTH_JWT_ISSUER. Rendered by bootstrap from the same
+  # origin as authorization_server above. A mismatch refuses every Highflame
+  # JWT presented to the gateway as "no Highflame credential", so a delegated
+  # agent credential cannot be used through the gateway at all.
+  jwt_issuer: "${HIGHFLAME_AUTHN_ISSUER}"
+  # Check that the identity behind a JWT is still active, not only that the
+  # signature and expiry are good. firehog defaults this to FALSE, so a
+  # specialist agent deactivated in Studio kept calling the model through the
+  # gateway for as long as its delegated credential lived; the SDK path refuses
+  # the same credential at once. An evaluator who switches an agent off expects
+  # it to stop. The lookup is cached per identity; the short TTL is so the
+  # effect is visible within a few seconds of the click, which is what a
+  # walkthrough needs and costs one Admin round-trip per identity per TTL.
+  identity_active_gate: true
+  identity_cache_ttl_seconds: 5
 
 # MCP server routing
 # Note: MCP servers running on the host (outside Docker) use host.docker.internal
