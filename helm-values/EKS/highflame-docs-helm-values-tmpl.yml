@@ -1,42 +1,42 @@
-fullnameOverride: "highflame-forge"
+fullnameOverride: "highflame-docs"
+
+livenessProbe:
+  httpGet:
+    path: /livez
+    port: 3000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 4
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 3000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 4
 
 nodeSelector:
   kube/nodegroup: "general"
 
 autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 4
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
   targetCPUUtilizationPercentage: 80
   targetMemoryUtilizationPercentage: 80
-
-livenessProbe:
-  httpGet:
-    path: /livez
-    port: 8100
-  initialDelaySeconds: 15
-  periodSeconds: 10
-  timeoutSeconds: 5
-  successThreshold: 1
-  failureThreshold: 2
-
-readinessProbe:
-  httpGet:
-    path: /healthz
-    port: 8100
-  initialDelaySeconds: 15
-  periodSeconds: 10
-  timeoutSeconds: 5
-  successThreshold: 1
-  failureThreshold: 2
 
 service:
   type: NodePort
   protocol: TCP
-  port: 8100
+  port: 3000
 
 image:
-  repository: "ghcr.io/highflame-ai/release-highflame-forge"
+  repository: "ghcr.io/highflame-ai/highflame-docs"
   pullPolicy: Always
   tag: ${IMAGE_TAG}
 
@@ -48,8 +48,8 @@ resources:
     memory: 512Mi
     cpu: 200m
   limits:
-    memory: 1Gi
-    cpu: 1000m
+    memory: 1024Mi
+    cpu: 500m
 
 secrets:
   enabled: true
@@ -61,7 +61,7 @@ ingress:
   className: "alb"
   annotations:
     alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP 
     alb.ingress.kubernetes.io/healthcheck-port: traffic-port
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     alb.ingress.kubernetes.io/target-type: instance
@@ -81,7 +81,7 @@ ingress:
     alb.ingress.kubernetes.io/certificate-arn: ${ACM_CERTIFICATE_ARN}
     alb.ingress.kubernetes.io/security-groups: ${ALB_SECURITY_GROUP_IDS}
   hosts:
-    - host: api.example.com
+    - host: docs.example.com
       paths:
-        - path: /v1/forge
+        - path: /
           pathType: Prefix
