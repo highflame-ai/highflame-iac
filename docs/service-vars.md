@@ -113,6 +113,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint, including the scheme, that Discovery sends traces to, normally the Highflame collector on port 4317 | `http://highflame-collector:4317` | -
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | `http://highflame-edge-agent:8122/v1/local/bundle` | -
 
 ### highflame-collector
 
@@ -210,6 +211,9 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `EDGE_SYNC_AUTHN_URL` | Highflame authn url | `http://highflame-authn:8051` | -
 `EDGE_SYNC_AUTHZ_URL` | Highflame authz url | `http://highflame-authz:8050` | -
 `HIGHFLAME_AUTH_JWKS_URL` | AuthN's JWKS endpoint, which Observatory uses to verify the JWT on every API request. If empty, auth runs in dev mode and accepts any bearer token, which is unsafe outside development. | `http://highflame-authn:8051/.well-known/jwks.json` | -
+`EDGE_SYNC_AUTHN_TOKEN_URL` | AuthN's token endpoint. | `http://highflame-authn:8051/oauth2/token` | -
+`EDGE_AGENT_PORT` | Highflame edge agent port | `8122` | -
+`EDGE_AGENT_DATA_DIR` |  Highflame edge agent data dir | `/var/lib/edge-sync-agent/data` | -
 
 ### highflame-firehog
 
