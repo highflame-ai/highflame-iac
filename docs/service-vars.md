@@ -113,7 +113,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint, including the scheme, that Discovery sends traces to, normally the Highflame collector on port 4317 | `http://highflame-collector:4317` | -
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
-`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | `http://highflame-edge-agent:8122/v1/local/bundle` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for Split deployment, value can be `http://highflame-edge-agent:8122/v1/local/bundle`
 
 ### highflame-collector
 
@@ -238,8 +238,8 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_INTERNAL_ACCOUNT_IDS` | Comma-separated Highflame account ids allowed to use the gateway-wide `highflame-platform` MCP server defined in Firehog's config (`allowed_accounts`, highflame-firehog#715). That server receives the caller's identity and the internal service secret, so on Highflame's hosted service it is limited to Highflame's own organization. Any other caller gets the same answer as for an unknown server. The account is taken only from the verified token or API key, never a header. Unset or empty allows nobody, which is right for customer deployments. | nil | Comma-separated account ids, or unset
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
-`FIREHOG_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | `http://highflame-edge-agent:8122/v1/local/bundle` | -
-`OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint of highflame-collector, where the scanner and queue workers send per-scan traces that Observatory displays. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` overrides it if set. If empty, tracing is off. | `http://highflame-collector:4317` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for split deployment, Default value is `http://highflame-edge-agent:8122/v1/local/bundle`
+`OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint that receives the traces, normally the highflame-collector service. It is read directly by the OpenTelemetry SDK | `http://highflame-collector:4317` | -
 
 ### highflame-guard-*
 
@@ -367,7 +367,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_MODELS_SECRET` | Shared secret sent as `X-Models-Secret` on every call to the ML guard model services (the four `HIGHFLAME_GUARD_*_URL` settings). Kept separate from the internal secret because model deployments may be shared across clouds. It must match the guard services' `HIGHFLAME_MODELS_SECRET`; otherwise the ML detectors fail and their circuit breakers stop calling the models, so those signals go missing. | nil | _Will be shared by a Highflame representative_
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
-`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | `http://highflame-edge-agent:8122/v1/local/bundle` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | | The edge bundle url for split deployment communication | nil | Only for Split deployment, value can be `http://highflame-edge-agent:8122/v1/local/bundle`
 
 ### highflame-studio
 
