@@ -46,6 +46,22 @@ ingress:
           servicePort: 8040   
     - host: api.example.com
       paths:
+        # CLI, Terraform provider, and customer docs call Admin here.
+        # /v1/admin is a prefix, so /v1/admin/internal matches it too.
+        # Those handlers require the internal service secret. Taking that
+        # prefix off the public edge is highflame-admin#1276.
+        - path: /v1/admin
+          pathType: Prefix
+          serviceName: "highflame-admin"
+          servicePort: 8040
+        - path: /v2/admin
+          pathType: Prefix
+          serviceName: "highflame-admin"
+          servicePort: 8040
+        - path: /scim/v2
+          pathType: Prefix
+          serviceName: "highflame-admin"
+          servicePort: 8040
         - path: /v1/cerberus
           pathType: Prefix
           serviceName: "highflame-cerberus"

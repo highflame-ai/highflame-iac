@@ -41,6 +41,24 @@ Use your organization's approved secret-management mechanism whenever possible.
 
 ---
 
+# Public hostnames
+
+Create a DNS name for each host below, on the domain of the install, and cover them with the ingress certificate. Replace `example.com` in the values templates with that domain.
+
+| Hostname | What it serves |
+| --- | --- |
+| `api.example.com` | Customer-facing APIs. Admin is here: `/v1/admin`, `/v2/admin`, and `/scim/v2`. This is the host the CLI, the Terraform provider, and the customer docs call. |
+| `studio.example.com` | Studio. The same Admin paths are also published here so the browser can call Admin on Studio's own origin, and so an identity provider still pointed at this host can reach SCIM. |
+| `auth.example.com` | AuthN. |
+| `authz.example.com` | AuthZ. |
+| `discovery.example.com` | Discovery. |
+| `gateway.example.com` | Firehog, the AI gateway. |
+| `docs.example.com` | Docs, where that service is deployed. |
+
+On GKE, Admin is also published on `control.example.com`. The API host above is the one external clients should use.
+
+`/v1/admin` is a path prefix, so `/v1/admin/internal` matches it on these public hosts. Those handlers require the internal service secret. Removing that prefix from the public edge is [highflame-admin#1276](https://github.com/highflame-ai/highflame-admin/issues/1276). The Helm chart sends every listed path to Admin, so the values file cannot drop the longer path by itself.
+
 # Deploying Highflame Services
 
 After the infrastructure and Kubernetes prerequisites are available:
