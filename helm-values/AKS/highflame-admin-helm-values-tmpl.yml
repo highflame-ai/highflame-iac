@@ -55,8 +55,8 @@ secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
-    # Public SCIM 2.0 base (studio host + /scim/v2); keep equal to Studio's NEXT_PUBLIC_SCIM_BASE_URL.
-    HIGHFLAME_SCIM_EXTERNAL_BASE_URL: "https://studio.example.com/scim/v2"
+    # Public SCIM 2.0 base (API host + /scim/v2); keep equal to Studio's NEXT_PUBLIC_SCIM_BASE_URL.
+    HIGHFLAME_SCIM_EXTERNAL_BASE_URL: "https://api.example.com/scim/v2"
 
 volumes:
   - name: license-volume
@@ -98,9 +98,27 @@ ingress:
     appgw.ingress.kubernetes.io/health-probe-unhealthy-threshold: "2"
   tls:
     - hosts:
+        - api.example.com
+      secretName: highflame-admin-tls
+    - hosts:
         - studio.example.com
       secretName: highflame-admin-tls
   hosts:
+    # CLI, Terraform provider, and customer docs call Admin on the API host.
+    # /v1/admin is a prefix, so /v1/admin/internal matches it too. Those
+    # handlers require the internal service secret. Taking that prefix off
+    # the public edge is highflame-admin#1276; this chart sends every path
+    # to Admin, so a values file cannot drop the longer path on its own.
+    - host: api.example.com
+      paths:
+        - path: /v1/admin
+          pathType: Prefix
+        - path: /v2/admin
+          pathType: Prefix
+        - path: /scim/v2
+          pathType: Prefix
+    # Studio calls Admin same-origin. Keep these paths so the browser and
+    # any IdP still pointed at the studio host reach Admin instead of Studio.
     - host: studio.example.com
       paths:
         - path: /v1/admin
