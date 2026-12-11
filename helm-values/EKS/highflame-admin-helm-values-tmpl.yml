@@ -98,6 +98,11 @@ ingress:
     alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
     alb.ingress.kubernetes.io/success-codes: '200'
     alb.ingress.kubernetes.io/group.order: '1'
+    # Longer than /v1/admin, so the controller orders this rule first.
+    # Needs a chart that honours path.serviceName (highflame-cloud generic chart).
+    # In-cluster callers use the Service and never hit this ALB.
+    # highflame-admin#1276
+    alb.ingress.kubernetes.io/actions.deny-internal: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}'
     alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=300"
 
     alb.ingress.kubernetes.io/load-balancer-name: ${K8S_CLUSTER_NAME}-alb-ingress
@@ -107,12 +112,14 @@ ingress:
     alb.ingress.kubernetes.io/security-groups: ${ALB_SECURITY_GROUP_IDS}
   hosts:
     # CLI, Terraform provider, and customer docs call Admin on the API host.
-    # /v1/admin is a prefix, so /v1/admin/internal matches it too. Those
-    # handlers require the internal service secret. Taking that prefix off
-    # the public edge is highflame-admin#1276; this chart sends every path
-    # to Admin, so a values file cannot drop the longer path on its own.
+    # /v1/admin/internal is longer, so it is answered with the ALB 403 above
+    # and never forwarded to Admin. highflame-admin#1276
     - host: api.example.com
       paths:
+        - path: /v1/admin/internal
+          pathType: Prefix
+          serviceName: deny-internal
+          servicePort: use-annotation
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin
@@ -123,6 +130,10 @@ ingress:
     # any IdP still pointed at the studio host reach Admin instead of Studio.
     - host: studio.example.com
       paths:
+        - path: /v1/admin/internal
+          pathType: Prefix
+          serviceName: deny-internal
+          servicePort: use-annotation
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin
