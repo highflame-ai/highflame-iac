@@ -98,6 +98,11 @@ ingress:
     alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
     alb.ingress.kubernetes.io/success-codes: '200'
     alb.ingress.kubernetes.io/group.order: '1'
+    # Longer than /v1/admin, so the controller orders this rule first.
+    # Needs a chart that honours path.serviceName (highflame-cloud generic chart).
+    # In-cluster callers use the Service and never hit this ALB.
+    # highflame-admin#1276
+    alb.ingress.kubernetes.io/actions.deny-internal: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}'
     alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=300"
 
     alb.ingress.kubernetes.io/load-balancer-name: ${K8S_CLUSTER_NAME}-alb-ingress
@@ -108,6 +113,10 @@ ingress:
   hosts:
     - host: studio.example.com
       paths:
+        - path: /v1/admin/internal
+          pathType: Prefix
+          serviceName: deny-internal
+          servicePort: use-annotation
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin
