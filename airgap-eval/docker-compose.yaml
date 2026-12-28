@@ -319,7 +319,7 @@ services:
 
   highflame-flag:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-flag:0.0.39
+    image: ghcr.io/highflame-ai/highflame-flag:0.0.40
     container_name: highflame-flag
     restart: on-failure
     environment:
@@ -343,7 +343,7 @@ services:
 
   highflame-authn:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-authn:1.21.2
+    image: ghcr.io/highflame-ai/highflame-authn:2.2.1
     container_name: highflame-authn
     ports:
       - "8051:8051"
@@ -398,6 +398,9 @@ services:
       # Shield's HIGHFLAME_AUTH_JWT_ISSUER below and Firehog's rendered config
       # carry the identical value; see config/authn/config.yaml.
       HIGHFLAME_ISSUER: ${CONN_PROTOCOL:-http}://${HIGHFLAME_HOST_IP:?set HIGHFLAME_HOST_IP in .env, then run docker compose -f bootstrap.yaml run --rm bootstrap}
+      # Trust the X-Forwarded-Proto nginx sets on the token routes. With TLS on,
+      # AuthN otherwise sees http:// and refuses every DPoP proof.
+      HIGHFLAME_SERVER_FORWARDED_HEADERS: 'proto'
       # Studio's origin, REQUIRED by AuthN (highflame-authn#218): it derives the
       # device-login consent page (/device) and the MCP OAuth callback from it.
       # Kept identical to Studio's NEXT_PUBLIC_APP_URL below. Over plain http
@@ -438,7 +441,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-authz:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-authz:0.7.0
+    image: ghcr.io/highflame-ai/highflame-authz:0.7.2
     container_name: highflame-authz
     ports:
       - "8050:8050"
@@ -471,7 +474,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-admin:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-admin:1.42.0
+    image: ghcr.io/highflame-ai/highflame-admin:1.55.1
     container_name: highflame-admin
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -535,7 +538,7 @@ services:
 
   highflame-shield:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-shield:0.11.2
+    image: ghcr.io/highflame-ai/highflame-shield:0.13.18
     container_name: highflame-shield
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -600,7 +603,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-collector:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-collector:0.0.10
+    image: ghcr.io/highflame-ai/highflame-collector:0.0.13
     container_name: highflame-collector
     ports:
       - "4317:4317"   # OTLP gRPC
@@ -628,7 +631,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-cerberus:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-cerberus:0.3.1
+    image: ghcr.io/highflame-ai/highflame-cerberus:0.11.2
     container_name: highflame-cerberus
     ports:
       - "8082:8082"
@@ -664,7 +667,7 @@ services:
 
   highflame-observatory:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-observatory:0.8.2
+    image: ghcr.io/highflame-ai/highflame-observatory:0.10.1
     container_name: highflame-observatory
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -698,7 +701,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-firehog:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-firehog:0.10.0
+    image: ghcr.io/highflame-ai/highflame-firehog:0.12.17
     container_name: highflame-firehog
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -812,7 +815,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-studio:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-studio:1.46.0
+    image: ghcr.io/highflame-ai/highflame-studio:1.67.0
     container_name: highflame-studio
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a

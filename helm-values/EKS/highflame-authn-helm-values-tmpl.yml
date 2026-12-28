@@ -104,10 +104,10 @@ ingress:
     alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
     alb.ingress.kubernetes.io/success-codes: '200'
     alb.ingress.kubernetes.io/group.order: '1'
-    # /internal is the management API. The public host keeps /, which covers
-    # OAuth and discovery. In-cluster callers use the Service. highflame-cloud#2445
-    alb.ingress.kubernetes.io/actions.deny-internal: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}'
     alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=300"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+    alb.ingress.kubernetes.io/actions.deny-internal: >-
+      {"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}
 
     alb.ingress.kubernetes.io/load-balancer-name: ${K8S_CLUSTER_NAME}-alb-ingress
     alb.ingress.kubernetes.io/group.name: ${K8S_CLUSTER_NAME}-group

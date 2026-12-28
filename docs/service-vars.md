@@ -28,7 +28,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_TENANCY_BOOTSTRAP_OPERATORS` | Comma-separated identity-provider user IDs (Clerk `user_...` IDs on SaaS) that Admin grants the platform operator role at every startup, so the first operator can be created without editing the database. Users who already have a global role are skipped, and removing an ID later does not revoke the role. On a customer-managed deployment these are the people who can create organizations, unless `HIGHFLAME_TENANCY_SELF_PROVISION` is `true` (highflame-admin#1518); this applies whatever `HIGHFLAME_TENANCY_TIER_MANAGEMENT_ENABLED` is set to. Before upgrading a deployment whose users create their own organizations, name an operator here or turn self-provisioning on, or nobody will be able to create one. From Admin `1.57.0` (highflame-admin#1593, ADR 0044 release 6), Admin also reads the former name, `HIGHFLAME_TENANCY_BOOTSTRAP_SUPER_ADMINS`, as an alias and merges the two lists. Admin images older than `1.57.0` read only the former name, so set both to the same list until every Admin you run is `1.57.0` or later. | `""` | Optional
 `HIGHFLAME_TENANCY_BOOTSTRAP_SUPER_ADMINS` | Former name of `HIGHFLAME_TENANCY_BOOTSTRAP_OPERATORS`, with the same meaning, kept as an alias: Admin `1.57.0` (highflame-admin#1593, ADR 0044 release 6) and later read both names and merge the two lists. It is the only name Admin images older than `1.57.0` read, so set it to the same list as `HIGHFLAME_TENANCY_BOOTSTRAP_OPERATORS` until every Admin you run is `1.57.0` or later. | `""` | Optional
 `MARKETPLACE_JWT_SECRET` | HS256 secret Admin uses to sign and verify the short-lived session token for AWS Marketplace sign-ups. The token is issued by `POST /v1/marketplace/landing` and checked again when the tenant is provisioned, to set the org's tier. Only needed for SaaS listed on AWS Marketplace; if unset, marketplace sign-up fails. Generate with `openssl rand -hex 32`. | nil | Only for SaaS
-`HIGHFLAME_APP_URL` | **Unused by Admin.** Admin's code, image, config and helm values never read this variable, so setting it has no effect. | nil | -
 `CLERK_PROXY_URL` | Public URL of Studio's same-origin Clerk proxy. When Clerk runs behind this proxy, its session tokens carry this URL as their issuer, and Admin accepts only that issuer. It must exactly match Studio's `NEXT_PUBLIC_CLERK_PROXY_URL` and the proxy URL in the Clerk Dashboard, or every Studio request fails with 401 invalid issuer. Leave unset when Clerk is not proxied. | nil | Only for SaaS : `https://<<studio_domain_name>>/__clerk`
 `HIGHFLAME_SCIM_EXTERNAL_BASE_URL` | Public SCIM 2.0 base URL including `/scim/v2`: the URL tenants paste into Okta or Entra. Admin sits behind the load balancer and can't work it out itself, so it uses this value to build the absolute resource URIs in SCIM responses (`meta.location` and `Content-Location`). If unset, SCIM responses leave those URIs out rather than guess them. Admin does not show this value to operators: Studio's SCIM panel reads its own `NEXT_PUBLIC_SCIM_BASE_URL`, so set both to the same value. It must be a path your ingress routes to Admin; the EKS, AKS and GKE values templates in `helm-values/` route `/scim/v2` on the studio host to Admin. The customer-facing Admin API (`/v1/admin` and `/v2/admin`) is also served on the API host. The EKS Admin template does this today (`api.example.com`). AKS and GKE still serve that API on the studio host only. Needed whenever SCIM provisioning is used, including self-hosted. | nil | `https://<<studio_domain_name>>/scim/v2`
 `HIGHFLAME_TENANCY_SCIM_LINK_DISABLED` | Kill switch for the SCIM identity link (highflame-admin#1429). By default Admin links a person the IdP provisioned over SCIM to their Clerk login at their first sign-in with a mailbox-verified primary email, so their membership, group grants and IdP deactivation apply to that login. `true` stops new links; existing links keep translating, so the IdP's references to linked people keep working. Links are forward-only: never roll Admin back past the release that introduced them to stop linking; set this instead. Requires an Admin release that includes highflame-admin#1429. | `false` | `true` or `false`
@@ -44,6 +43,10 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_TENANCY_SELF_PROVISION` | Lets any signed-in user create an organization and become its first admin (its `owner` on Admin images that predate ADR 0044 release 6's role migration, highflame-admin#1594). Off: on a customer-managed deployment only a platform operator creates organizations, whatever the sign-in provider (highflame-admin#1518). Turn on only if your users should create their own organizations. | `false` | `true` or `false`
 `HIGHFLAME_TENANCY_OIDC_SELF_PROVISION` | Former, OIDC-only name of `HIGHFLAME_TENANCY_SELF_PROVISION`. Still honoured: either one set to `true` turns self-provisioning on. | `false` | `true` or `false`
 `HIGHFLAME_AUTH_JWT_ISSUER`| Issuer AuthN puts on its tokens (`HIGHFLAME_ISSUER`). Setting it turns on Admin's machine-token path: a caller exchanges an admin key at AuthN and Admin accepts that RS256 bearer only on configuration routes. Unset, Admin does not verify machine tokens and keeps the previous behaviour. Discovery, Shield and Observatory each have their own row for this name. | nil | `https://<<auth_domain_name>>`
+`BILLING_RETURN_ORIGIN`| Billing redirect endpoint | nil | Only for SaaS
+`STRIPE_COWORKER_PRICE_ID`| Billing credentials | nil | Only for SaaS
+`HIGHFLAME_EDGE_SYNC_PUBLIC_URL`| Edge sync public url | nil | Only for split deployment
+`HIGHFLAME_EDGE_SYNC_MANAGEMENT_URL`| Edge sync management internal url | `http://highflame-edge-sync-api:8121` | Only for split deployment
 
 ### highflame-authn
 
@@ -108,14 +111,15 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 --------------|--------------|--------------|--------------
 `HIGHFLAME_ADMIN_URL` | Base URL Cerberus uses to call Admin's internal `POST /v1/admin/internal/resolve-member` (authenticated with `HIGHFLAME_INTERNAL_SERVICE_SECRET`). Aperture identity federation uses it to map a verified Tailscale login to a Highflame user and check the user belongs to the tenant. Setting it to an empty string does not turn this check off: empty values are ignored and the built-in default applies. | `http://highflame-admin:8040`| -
 `HIGHFLAME_SHIELD_URL` | Shield base URL, including the `/v1/shield` prefix, that Cerberus forwards normalized IDE-hook, webhook and Aperture agent events to for guardrail evaluation. It is required: Cerberus won't boot if it is empty, and leaving out `/v1/shield` makes every evaluation call return 404. | `http://highflame-shield:8070/v1/shield`| -
-`HIGHFLAME_COLLECTOR_URL` | **Unused.** Cerberus does not read this variable in its code, config or image. Traces go through the standard `OTEL_EXPORTER_OTLP_ENDPOINT` (image default `http://highflame-collector:4317`), and only when `OTEL_ENABLED=true`, which is off by default. | `highflame-collector:4317`| -
 `HIGHFLAME_AUTH_JWT_PUBLIC_KEY` | RSA public key (PEM text or a file path) Cerberus uses to verify RS256 bearer JWTs on its hook and webhook endpoints. It must be the public half of AuthN's signing key (`jwt-public.pem` in the `highflame-auth-keys` secret, which the helm chart mounts at this path). Cerberus won't start if it is empty, unreadable or not an RSA key. | `/app/config/jwt/jwt-public.pem` | -
 `HIGHFLAME_INTERNAL_SERVICE_SECRET` | Shared secret for service-to-service calls. Cerberus sends it as `X-Internal-Service-Secret` to AuthN and as `X-Internal-Secret` to Shield. It must be identical to the value on AuthN and Shield. If it is missing, identity registration fails with 401 and hook evaluation fail-opens without writing events to Observatory. | nil | _Will be shared by a Highflame representative_
 `HIGHFLAME_AUTHN_URL` | Base URL of AuthN, with no `/v1/auth` suffix. Cerberus exchanges API keys for short-lived tokens at AuthN's `/oauth2/token`. AuthN is mounted at the host root, so a `/v1/auth` prefix on this URL 404s. | `http://highflame-authn:8051` | -
-`HIGHFLAME_SHIELD_HOOK_TIMEOUT` | How long Cerberus waits for one IDE hook's Shield evaluation, retries included. It stays under the Overwatch daemon's 10s budget so Cerberus, which knows the customer's fail posture, decides a slow Shield instead of the daemon timing out first. | `8s` | Go duration, for example `8s`
-`HIGHFLAME_FAIL_POSTURE_DEFAULT` | What Cerberus does when Shield cannot be checked and Admin has never answered a posture for the account. `open` allows the action; `closed` denies it. Any other value is rejected at startup. | `open` | `open` or `closed`
 `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint, including the scheme, that the OpenTelemetry SDK sends Cerberus traces to when tracing is on, normally the Highflame collector on port 4317. | `http://highflame-collector:4317` | -
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | PEM file of pinned bundle keys Cerberus trusts in edge mode, when `CERBERUS_EDGE_PINNED_KEYS_FILE` is unset. | `/app/config/edge/pinned-keys.pem` | -
+`HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
+`HIGHFLAME_EDGE_ACCOUNT_ID` | The edge account id for split deployment communication | nil | Only for Split deployment
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for Split deployment, value can be `http://highflame-edge-agent:8122/v1/local/bundle`
+`HIGHFLAME_AUTH_JWT_ISSUER`| Expected `iss` claim on the bearer JWTs Discovery accepts. It must equal the issuer AuthN puts on its tokens (AuthN's `HIGHFLAME_ISSUER`) | nil | `https://<<auth_domain_name>>`
 
 ### highflame-collector
 
@@ -125,7 +129,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `CLICKHOUSE_DATABASE` | ClickHouse database holding the `otel_traces_raw` table the collector inserts spans into. The collector does not create tables (Observatory's migrations own the schema), so this must match Observatory's `CLICKHOUSE_DATABASE`, and Observatory must have run its migrations there first; otherwise exports fail. | `highflame` | -
 `CLICKHOUSE_USERNAME` | ClickHouse user the collector authenticates as when inserting traces. It needs INSERT on `otel_traces_raw` in `CLICKHOUSE_DATABASE`. If unset, the collector uses the `default` user, which only works when that user has no password. | nil | -
 `CLICKHOUSE_PASSWORD` | Password for `CLICKHOUSE_USERNAME`. If it is wrong or missing, every export fails authentication and no telemetry reaches Observatory. | nil | -
-`INGEST_FORWARD_ENDPOINT` | Highflame internal collector gRPC endpoint | `highflame-collector:4317` | Only used for ingest deployment
+`CLICKHOUSE_QUEUE_BYTES` | ClickHouse sending queue per pipeline, in serialized bytes | `67108864` | -
 `ALERTS_RECEIVER` | Input of the alerts pipeline | `nop` | Only used for `SaaS` deployment, `nop` (off) or `otlp` (on)
 `ALERTS_EXPORTER` | Output of the alerts pipeline | `nop` | Only used for `SaaS` deployment, `nop` (off) or `otlp_grpc/alerts` (on)
 `ALERTS_CONNECT_ENDPOINT` | `highflame-connect` gRPC endpoint for alert spans | `highflame-connect:4317` | Only used for `SaaS` deployment, 
@@ -138,6 +142,13 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `INGEST_OIDC_ISSUER_URL` | Highflame OIDC issuer url | nil | -
 `INGEST_OIDC_AUDIENCE` | Highflame ZeroID defaults to the issuer URL | nil | -
 `INGEST_FORWARD_ENDPOINT` | Highflame internal collector gRPC endpoint | `highflame-collector:4317` | -
+
+### highflame-edge-collector
+
+Variable Name | Variable Value | Default Value | Acceptable Value
+--------------|--------------|--------------|--------------
+`EDGE_AGENT_RELAY_TOKEN` | Edge relay token | nil | Only for data plane edge collector
+`EDGE_COLLECTOR_EXPORT_URL` | Edge collector endpoint | `http://highflame-edge-agent:4319` | Only for data plane edge collector
 
 ### highflame-discovery
 
@@ -195,25 +206,70 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_PUBLIC_API_URL` | Highflame api url | nil | `Optional`: If `HIGHFLAME_DEPLOYMENT_MODEL=self_managed`
 `HIGHFLAME_PUBLIC_GATEWAY_URL` | Highflame gateway / firehog url | nil | `Optional`: If `HIGHFLAME_DEPLOYMENT_MODEL=self_managed`
 
-### highflame-edge-sync
+### highflame-edge-agent
 
 Variable Name | Variable Value | Default Value | Acceptable Value
 --------------|--------------|--------------|--------------
+`EDGE_MODULE` | Edge module | `agent` | -
+`EDGE_SYNC_AUDIENCE` | API endpoint of the control plane | nil | `https://<<api_domain_name>>`
+`EDGE_SYNC_URL` | API endpoint of the control plane | nil | `https://<<api_domain_name>>`
+`HIGHFLAME_AUTH_JWT_ISSUER`| Expected `iss` claim on bearer JWTs sent to the Observatory API. It must exactly match the issuer AuthN puts on its tokens (AuthN's `HIGHFLAME_ISSUER`). | nil | `https://<<auth_domain_name>>`
+`EDGE_SYNC_OTLP_FORWARD_ENDPOINT` | Highflame collector endpoint | `highflame-edge-collector:4317` | -
+`HIGHFLAME_EDGE_ACCOUNT_ID` | Edge integration account ID from control plane | nil | -
+`EDGE_JOIN_TOKEN` | Edge join token from control plane | nil | -
+
+### highflame-edge-sync-api
+
+Variable Name | Variable Value | Default Value | Acceptable Value
+--------------|--------------|--------------|--------------
+`EDGE_MODULE` | Edge module | `api` | -
 `DB_USERNAME` | Postgres user for the database | nil | -
 `DB_PASSWORD` | Password for `DB_USERNAME`. It goes into the connection URL without URL-encoding, so characters such as `@ : / #` break it unless you percent-encode them yourself. | nil | -
 `DB_HOST` | Hostname of the Postgres server holding the database | nil | -
 `DB_PORT` | Postgres port for the database. | `5432` | -
 `EDGE_SYNC_DB_NAME` | Postgres database name | `highflame_edge_sync` | -
 `DB_SSL_MODE` | Postgres `sslmode` for the database connection. Use `require` (or `verify-ca` / `verify-full`) for managed databases that enforce TLS. | `disable` | `disable` or `require`
+`EDGE_SYNC_AUDIENCE` | API endpoint of the control plane | nil | `https://<<api_domain_name>>`
+`HIGHFLAME_AUTH_JWT_ISSUER`| Expected `iss` claim on bearer JWTs sent to the Observatory API. It must exactly match the issuer AuthN puts on its tokens (AuthN's `HIGHFLAME_ISSUER`). | nil | `https://<<auth_domain_name>>`
 `EDGE_SYNC_BUNDLE_SIGNING_KEY_FILE` | The signing bundle keys for split deployment communication | `/app/config/edge-bundle/signing-key.pem` | -
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
-`EDGE_SYNC_BUNDLE_ENABLED` | Enable disable edge sync | `true` | `true` or `false`
+`HIGHFLAME_AUTH_JWKS_URL` | AuthN's JWKS endpoint, which Observatory uses to verify the JWT on every API request. If empty, auth runs in dev mode and accepts any bearer token, which is unsafe outside development. | `http://highflame-authn:8051/.well-known/jwks.json` | -
+`EDGE_SYNC_AUTHN_TOKEN_URL` | AuthN's token endpoint. | `http://highflame-authn:8051/oauth2/token` | -
 `EDGE_SYNC_OTLP_FORWARD_ENDPOINT` | Highflame collector endpoint | `highflame-collector:4317` | -
 `EDGE_SYNC_ADMIN_URL` | Highflame admin url | `http://highflame-admin:8040` | -
 `EDGE_SYNC_AUTHN_URL` | Highflame authn url | `http://highflame-authn:8051` | -
 `EDGE_SYNC_AUTHZ_URL` | Highflame authz url | `http://highflame-authz:8050` | -
+`EDGE_SYNC_BUNDLE_ENABLED` | Enable disable edge sync | `true` | `true` or `false`
+`EDGE_SYNC_AUTHN_CLIENT_ID` | Authn Client ID for edge sync | `svc-edge-sync` | -
+`EDGE_SYNC_AUTHN_TOKEN_FILE` | Authn token file for edge sync | `/app/config/sa-token/zeroid/token` | -
+`EDGE_AGENT_PORT` | Highflame edge agent port | `8122` | -
+`EDGE_AGENT_DATA_DIR` |  Highflame edge agent data dir | `/var/lib/edge-sync-agent/data` | -
+`EDGE_SYNC_ADMIN_MANAGEMENT_SECRET` |  Highflame edge api token | nil | -
+
+### highflame-edge-sync-otlp
+
+Variable Name | Variable Value | Default Value | Acceptable Value
+--------------|--------------|--------------|--------------
+`EDGE_MODULE` | Edge module | `otlp` | -
+`DB_USERNAME` | Postgres user for the database | nil | -
+`DB_PASSWORD` | Password for `DB_USERNAME`. It goes into the connection URL without URL-encoding, so characters such as `@ : / #` break it unless you percent-encode them yourself. | nil | -
+`DB_HOST` | Hostname of the Postgres server holding the database | nil | -
+`DB_PORT` | Postgres port for the database. | `5432` | -
+`EDGE_SYNC_DB_NAME` | Postgres database name | `highflame_edge_sync` | -
+`DB_SSL_MODE` | Postgres `sslmode` for the database connection. Use `require` (or `verify-ca` / `verify-full`) for managed databases that enforce TLS. | `disable` | `disable` or `require`
+`EDGE_SYNC_AUDIENCE` | API endpoint of the control plane | nil | `https://<<api_domain_name>>`
+`HIGHFLAME_AUTH_JWT_ISSUER`| Expected `iss` claim on bearer JWTs sent to the Observatory API. It must exactly match the issuer AuthN puts on its tokens (AuthN's `HIGHFLAME_ISSUER`). | nil | `https://<<auth_domain_name>>`
+`EDGE_SYNC_BUNDLE_SIGNING_KEY_FILE` | The signing bundle keys for split deployment communication | `/app/config/edge-bundle/signing-key.pem` | -
+`EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_AUTH_JWKS_URL` | AuthN's JWKS endpoint, which Observatory uses to verify the JWT on every API request. If empty, auth runs in dev mode and accepts any bearer token, which is unsafe outside development. | `http://highflame-authn:8051/.well-known/jwks.json` | -
 `EDGE_SYNC_AUTHN_TOKEN_URL` | AuthN's token endpoint. | `http://highflame-authn:8051/oauth2/token` | -
+`EDGE_SYNC_OTLP_FORWARD_ENDPOINT` | Highflame collector endpoint | `highflame-collector:4317` | -
+`EDGE_SYNC_ADMIN_URL` | Highflame admin url | `http://highflame-admin:8040` | -
+`EDGE_SYNC_AUTHN_URL` | Highflame authn url | `http://highflame-authn:8051` | -
+`EDGE_SYNC_AUTHZ_URL` | Highflame authz url | `http://highflame-authz:8050` | -
+`EDGE_SYNC_BUNDLE_ENABLED` | Enable disable edge sync | `true` | `true` or `false`
+`EDGE_SYNC_AUTHN_CLIENT_ID` | Authn Client ID for edge sync | `svc-edge-sync` | -
+`EDGE_SYNC_AUTHN_TOKEN_FILE` | Authn token file for edge sync | `/app/config/sa-token/zeroid/token` | -
 `EDGE_AGENT_PORT` | Highflame edge agent port | `8122` | -
 `EDGE_AGENT_DATA_DIR` |  Highflame edge agent data dir | `/var/lib/edge-sync-agent/data` | -
 `EDGE_SYNC_ADMIN_MANAGEMENT_SECRET` |  Highflame edge api token | nil | -
@@ -243,6 +299,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
 `HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for split deployment, Default value is `http://highflame-edge-agent:8122/v1/local/bundle`
 `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint that receives the traces, normally the highflame-collector service. It is read directly by the OpenTelemetry SDK | `http://highflame-collector:4317` | -
+`HIGHFLAME_EDGE_ACCOUNT_ID` | The edge account id for split deployment communication | nil | Only for Split deployment
 
 ### highflame-guard-*
 
@@ -251,6 +308,8 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HF_HUB_ENABLE_HF_TRANSFER` | Turns on the faster Rust `hf_transfer` downloader in the Hugging Face hub client. Only used while the image is built, to download model weights. The running pod loads weights already baked into the image and downloads nothing, so setting it on a deployment has no practical effect. | `1` | -
 `WORKERS` | Number of model-worker processes started per device, so total workers equal `NUM_DEVICES` × `WORKERS`. Each worker loads its own copy of the model, so raising it multiplies GPU and host memory use and can cause out-of-memory failures at startup. | `2` | -
 `MAX_BATCH_TOKENS` | **Unused.** No guard service reads this variable. Batching is controlled by `BATCH_SIZE`, `BATCH_TIMEOUT` and `LENGTH_BUCKETS`. | `16384` | -
+`PII_GLINER_BATCH` | PII gliner batch | `2` | -
+`HF_HUB_OFFLINE` | The model folder holds every file the GLiNER backend loads (weights, encoder config, tokenizer), so the Hub must never be contacted at startup | `1` | -
 `GPU_MEMORY_BUDGET_MB` | **Unused.** No guard service reads this variable. GPU memory use depends only on the model and the number of workers (`WORKERS` × `NUM_DEVICES`). | `2100` | -
 `HIGHFLAME_MODELS_SECRET` | Shared secret the guard services require in the `X-Models-Secret` header on prediction requests; health, liveness and metrics paths are exempt so probes keep working. It must equal Shield's `HIGHFLAME_MODELS_SECRET`, which sends it on every ML detector call; a mismatch gives 401/403 and the ML detectors fail. If empty, the guard accepts unauthenticated requests (dev mode only). | nil | _Will be shared by a Highflame representative_
 
@@ -293,7 +352,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `REDIS_USER` | **Unused by RedTeam.** Put the username in the `REDIS_CONN_STR` URL instead. | nil | -
 `REDIS_PASS` | **Unused by RedTeam.** Put the password in the `REDIS_CONN_STR` URL instead. | nil | -
 `REDIS_CACERT` | Path inside the container to a CA certificate used to verify the Redis server's TLS certificate. Only matters when `REDIS_CONN_STR` uses `rediss://`. The file must be mounted into the pod (for example at `/app/certs/redis-ca.pem`). Empty means no custom CA. | `""` | -
-`REDIS_PROGRESS_TTL_SECONDS` | How long, in seconds, per-scan progress records stay in Redis after they are written. Studio shows live and recent scan progress from them. | `86400` | -
 `OPENAI_API_KEY` | OpenAI API key used for all scan LLM calls (attack generation, target execution, evaluation, recon) and embeddings when `DEFAULT_PROVIDER=openai`, and for any call to an OpenAI model. Required for the default setup. It can be set alongside the other providers' keys. | nil | Conflict with other providers
 `XAI_API_KEY` | xAI (Grok) API key. Used when `DEFAULT_PROVIDER=xai`, and also whenever `ATTACK_GEN_MODEL` starts with `xai/`, as the default `xai/grok-3` does. So it is needed even with `DEFAULT_PROVIDER=openai`, unless you change `ATTACK_GEN_MODEL` to a non-xAI model. | nil | Conflict with other providers
 `AZURE_API_KEY` | Azure OpenAI API key for scan LLM calls when `DEFAULT_PROVIDER=azure` or when a model ID starts with `azure/`. Use with `AZURE_API_BASE` and `AZURE_API_VERSION`. | nil | Conflict with other providers
@@ -379,6 +437,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_SHIELD_READINESS_PEER_URL` | Shield Service URL an unsynced pod asks, after its readiness grace, whether a synced peer is already serving. If one is, this pod stays NotReady so a rollout during an AuthZ outage cannot put non-enforcing pods beside enforcing ones. Must be `http://` or `https://` plus a host and optional port, with no path, query or credentials. `off` disables the probe. Outside Kubernetes the default name does not resolve to a peer, which keeps the old behaviour. | `http://highflame-shield:8070` | URL or `off`
 `EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
 `HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
+`HIGHFLAME_EDGE_ACCOUNT_ID` | The edge account id for split deployment communication | nil | Only for Split deployment
 `HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for Split deployment, value can be `http://highflame-edge-agent:8122/v1/local/bundle`
 
 ### highflame-studio
@@ -399,7 +458,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_REDTEAM_LAB_URL` | Server-only URL of the red-team lab demo-agent service (`highflame-redteam-lab1`). The Guardrails and Observatory agent playground chat routes forward chat turns to it, together with the Shield URL, to run the multi-agent demo scenarios. Only needed if those playgrounds are used. | `http://highflame-redteam-lab1:8002` | -
 `HOSTNAME` | Service hostname | `0.0.0.0` | -
 `PORT` | Service port | `3000` | -
-`SUPPORT_SMTP_PASSKEY` | Server-only API key for the Resend email service, despite the SMTP name. The AWS Marketplace endpoint (`/api/marketplace/notify`) uses it to email Highflame when a new Marketplace buyer submits the welcome form. SaaS-only: if it, `MARKETPLACE_FROM_EMAIL` or `MARKETPLACE_NOTIFY_EMAIL` is missing, the endpoint logs an error and sends nothing. Self-hosted installs can leave it unset. | nil | optional
+`SUPPORT_SMTP_PASSKEY` | Server-only API key for the Resend email service, despite the SMTP name. The AWS Marketplace endpoint (`/api/marketplace/notify`) uses it to email Highflame when a new Marketplace buyer submits the welcome form. SaaS-only: if it, `MARKETPLACE_FROM_EMAIL` or `MARKETPLACE_NOTIFY_EMAIL` is missing, the endpoint logs an error and sends nothing. Self-hosted installs can leave it unset. | nil | Only for SaaS
 `MARKETPLACE_FROM_EMAIL` | Server-only sender address for AWS Marketplace notification emails from `/api/marketplace/notify`. It must be on a domain verified in Resend. SaaS-only; needed together with `SUPPORT_SMTP_PASSKEY` and `MARKETPLACE_NOTIFY_EMAIL`. | nil | Only for SaaS
 `MARKETPLACE_NOTIFY_EMAIL` | Server-only address that gets an email when a new AWS Marketplace buyer completes the welcome form (`/api/marketplace/notify`). SaaS-only; needed together with `SUPPORT_SMTP_PASSKEY` and `MARKETPLACE_FROM_EMAIL`. | nil | Only for SaaS
 `HIGHFLAME_JWT_ISSUER` | **Unused; safe to remove.** Studio stopped self-signing MCP tokens when AuthN took over token issuance (studio#1425), and no Studio code reads this variable any more. | `highflame-admin` | -
