@@ -398,6 +398,9 @@ services:
       # Shield's HIGHFLAME_AUTH_JWT_ISSUER below and Firehog's rendered config
       # carry the identical value; see config/authn/config.yaml.
       HIGHFLAME_ISSUER: ${CONN_PROTOCOL:-http}://${HIGHFLAME_HOST_IP:?set HIGHFLAME_HOST_IP in .env, then run docker compose -f bootstrap.yaml run --rm bootstrap}
+      # Trust the X-Forwarded-Proto nginx sets on the token routes. With TLS on,
+      # AuthN otherwise sees http:// and refuses every DPoP proof.
+      HIGHFLAME_SERVER_FORWARDED_HEADERS: 'proto'
       # Studio's origin, REQUIRED by AuthN (highflame-authn#218): it derives the
       # device-login consent page (/device) and the MCP OAuth callback from it.
       # Kept identical to Studio's NEXT_PUBLIC_APP_URL below. Over plain http
