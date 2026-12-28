@@ -56,19 +56,13 @@ secrets:
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
     # Data retention (docs/service-vars.md, OBSERVATORY_RETENTION_*). Off by
-    # default. Turn on the read filter first; the nightly job below only
-    # counts until OBSERVATORY_RETENTION_SWEEP_MODE is 'delete'.
+    # default. Turn on the read filter first. Observatory runs the nightly
+    # job itself; it only counts until OBSERVATORY_RETENTION_SWEEP_MODE is
+    # 'delete'.
     # OBSERVATORY_RETENTION_ENABLED: 'true'
     # OBSERVATORY_RETENTION_ADMIN_URL: 'http://highflame-admin:8040'
+    # OBSERVATORY_RETENTION_SWEEP_ENABLED: 'true'
     # OBSERVATORY_RETENTION_SWEEP_MODE: 'report'
-
-# Nightly data retention job, same image and env as the service.
-cronJobs:
-  - name: retention-sweep
-    schedule: "0 2 * * *"
-    command: ["/app/observatory"]
-    args: ["--config", "/app/config.yaml", "--retention-sweep"]
-    activeDeadlineSeconds: 7200
     
 ingress:
   enabled: true
