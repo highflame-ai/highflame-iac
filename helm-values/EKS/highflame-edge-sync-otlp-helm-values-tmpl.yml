@@ -80,6 +80,7 @@ ingresses:
         alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
         alb.ingress.kubernetes.io/group.order: '1'
         alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=3600"
+        alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
 
         alb.ingress.kubernetes.io/load-balancer-name: ${K8S_CLUSTER_NAME}-alb-ingress
         alb.ingress.kubernetes.io/group.name: ${K8S_CLUSTER_NAME}-group
@@ -109,6 +110,7 @@ ingresses:
         alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
         alb.ingress.kubernetes.io/group.order: '1'
         alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=3600"
+        alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
 
         alb.ingress.kubernetes.io/load-balancer-name: ${K8S_CLUSTER_NAME}-alb-ingress
         alb.ingress.kubernetes.io/group.name: ${K8S_CLUSTER_NAME}-group
