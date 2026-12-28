@@ -55,14 +55,6 @@ secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
-    # Data retention (docs/service-vars.md, OBSERVATORY_RETENTION_*). Off by
-    # default. Turn on the read filter first. Observatory runs the nightly
-    # job itself; it only counts until OBSERVATORY_RETENTION_SWEEP_MODE is
-    # 'delete'.
-    # OBSERVATORY_RETENTION_ENABLED: 'true'
-    # OBSERVATORY_RETENTION_ADMIN_URL: 'http://highflame-admin:8040'
-    # OBSERVATORY_RETENTION_SWEEP_ENABLED: 'true'
-    # OBSERVATORY_RETENTION_SWEEP_MODE: 'report'
     
 ingress:
   enabled: true
