@@ -55,10 +55,6 @@ secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
-    # TLS ends at the load balancer, so without this AuthN sees http:// and
-    # refuses every DPoP proof. Not "proto_host": a client could then choose the
-    # host its proof is checked against.
-    HIGHFLAME_SERVER_FORWARDED_HEADERS: 'proto'
 
 volumes:
   - name: auth-keys
