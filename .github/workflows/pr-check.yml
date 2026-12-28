@@ -47,7 +47,7 @@ jobs:
           COMMIT_MESSAGE: "${{ steps.commit_message.outputs.message }}"
         run: |-
           CLEAN_COMMIT_MESSAGE="${COMMIT_MESSAGE//\"/}"
-          if [[ "${CLEAN_COMMIT_MESSAGE}" =~ ^(${{ env.PR_CHECK_PREFIX }}) ]]; then
+          if [[ "${CLEAN_COMMIT_MESSAGE}" =~ ^(${PR_CHECK_PREFIX}) ]]; then
             echo "Commit message is valid....!"
           else
             echo "Commit message does not contain required keywords....!"
