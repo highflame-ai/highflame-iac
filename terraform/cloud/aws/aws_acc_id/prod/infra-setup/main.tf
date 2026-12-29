@@ -27,6 +27,7 @@ module "aurora_postgres_deps" {
   source                                  = "../../../../../modules/aws/aurora-postgres-deps"
   project_name                            = var.project_name
   project_env                             = var.project_env
+  family                                  = "aurora-postgresql${split(".", var.aurora_engine_version)[0]}"
   vpc_cidr                                = var.vpc_cidr
   sg_egress_from_port                     = var.sg_egress_from_port
   sg_egress_to_port                       = var.sg_egress_to_port
@@ -46,6 +47,7 @@ module "aurora_postgres_primary" {
   project_name                            = var.project_name
   project_env                             = var.project_env
   instance_db_class                       = var.aurora_instance_db_class
+  engine_version                          = var.aurora_engine_version
   kms_key_id                              = module.aurora_postgres_deps[0].aurora_kms_key_arn
   secret_id                               = module.aurora_postgres_deps[0].aurora_secret_arn
   cluster_parameter_grp                   = module.aurora_postgres_deps[0].aurora_cluster_pramas_grp
@@ -61,6 +63,7 @@ module "aurora_postgres_secondary" {
   project_name                            = var.project_name
   project_env                             = var.project_env
   instance_db_class                       = var.aurora_instance_db_class
+  engine_version                          = var.aurora_engine_version
   aurora_master_cluster_region            = var.aurora_master_cluster_region
   aurora_global_cluster_identifier        = var.aurora_global_cluster_identifier
   kms_key_id                              = module.aurora_postgres_deps[0].aurora_kms_key_arn

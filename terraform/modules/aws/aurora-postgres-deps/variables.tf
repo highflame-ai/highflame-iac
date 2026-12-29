@@ -21,7 +21,7 @@ variable "vpc_cidr" {
 variable "family" {
   description = "Aurora family"
   type        = string
-  default     = "aurora-postgresql16"
+  default     = "aurora-postgresql17"
 }
 
 variable "private_subnet_ids" {

@@ -55,6 +55,8 @@ secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
+    # Set to "true" only if AuthN must reach MCP servers on private addresses.
+    HIGHFLAME_DOWNSTREAM_ALLOW_PRIVATE_NETWORKS: "false"
 
 volumes:
   - name: auth-keys
