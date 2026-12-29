@@ -47,6 +47,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `STRIPE_COWORKER_PRICE_ID`| Billing credentials | nil | Only for SaaS
 `HIGHFLAME_EDGE_SYNC_PUBLIC_URL`| Edge sync public url | nil | Only for split deployment
 `HIGHFLAME_EDGE_SYNC_MANAGEMENT_URL`| Edge sync management internal url | `http://highflame-edge-sync-api:8121` | Only for split deployment
+`HIGHFLAME_CAPABILITIES_ENABLED`| Enable specific capabilities in the highflame platform | nil | -
 
 ### highflame-authn
 
