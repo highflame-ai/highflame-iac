@@ -319,7 +319,7 @@ services:
 
   highflame-flag:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-flag:0.0.40
+    image: ghcr.io/highflame-ai/highflame-flag:0.0.41
     container_name: highflame-flag
     restart: on-failure
     environment:
@@ -343,7 +343,7 @@ services:
 
   highflame-authn:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-authn:2.2.1
+    image: ghcr.io/highflame-ai/highflame-authn:2.8.2
     container_name: highflame-authn
     ports:
       - "8051:8051"
@@ -441,7 +441,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-authz:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-authz:0.7.2
+    image: ghcr.io/highflame-ai/highflame-authz:0.8.1
     container_name: highflame-authz
     ports:
       - "8050:8050"
@@ -474,7 +474,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-admin:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-admin:1.55.1
+    image: ghcr.io/highflame-ai/highflame-admin:1.61.3
     container_name: highflame-admin
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -538,7 +538,7 @@ services:
 
   highflame-shield:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-shield:0.13.18
+    image: ghcr.io/highflame-ai/highflame-shield:0.16.5
     container_name: highflame-shield
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -603,7 +603,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-collector:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-collector:0.0.13
+    image: ghcr.io/highflame-ai/highflame-collector:0.0.18
     container_name: highflame-collector
     ports:
       - "4317:4317"   # OTLP gRPC
@@ -631,7 +631,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-cerberus:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-cerberus:0.11.2
+    image: ghcr.io/highflame-ai/highflame-cerberus:0.12.2
     container_name: highflame-cerberus
     ports:
       - "8082:8082"
@@ -667,7 +667,7 @@ services:
 
   highflame-observatory:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-observatory:0.10.1
+    image: ghcr.io/highflame-ai/highflame-observatory:0.10.5
     container_name: highflame-observatory
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -701,7 +701,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-firehog:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-firehog:0.12.17
+    image: ghcr.io/highflame-ai/highflame-firehog:0.16.2
     container_name: highflame-firehog
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
@@ -815,7 +815,7 @@ services:
   # --------------------------------------------------------------------------
   highflame-studio:
     <<: *svc
-    image: ghcr.io/highflame-ai/highflame-studio:1.67.0
+    image: ghcr.io/highflame-ai/highflame-studio:1.74.2
     container_name: highflame-studio
     # 127.0.0.1, not localhost: several of these images resolve localhost
     # to ::1 first while the server binds IPv4 only, which reports a
