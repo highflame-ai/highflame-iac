@@ -17,7 +17,7 @@ variable "engine" {
 variable "engine_version" {
   description = "Aurora engine version"
   type        = string
-  default     = "16.13"
+  default     = "18.6"
 }
 
 variable "instance_db_class" {
