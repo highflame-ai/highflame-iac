@@ -48,7 +48,8 @@ resource "aws_rds_cluster" "aurora_global" {
   port                                  = var.psql_port
 
   lifecycle {
-    ignore_changes                      = [ master_password ]
+    # The global cluster upgrades its members, so engine_version is changed there.
+    ignore_changes                      = [ master_password, engine_version ]
   }
 }
 
