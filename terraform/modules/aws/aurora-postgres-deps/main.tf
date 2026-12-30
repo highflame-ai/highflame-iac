@@ -27,6 +27,11 @@ resource "aws_rds_cluster_parameter_group" "aurora_postgres" {
     name                               = "log_min_duration_statement"
     value                              = "100"
   }
+
+  # A new major version replaces the group while the cluster still uses it.
+  lifecycle {
+    create_before_destroy              = true
+  }
 }
 
 ########## DB_Parameter_Group ##########
@@ -37,6 +42,10 @@ resource "aws_db_parameter_group" "aurora_postgres" {
   parameter {
     name                               = "log_min_duration_statement"
     value                              = "100"
+  }
+
+  lifecycle {
+    create_before_destroy              = true
   }
 }
 
