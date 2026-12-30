@@ -2,8 +2,8 @@
 
 Checks a new install in a few seconds:
 
-- AuthN, Shield and the gateway answer their health checks
-- an API key signs in
+- AuthN and the gateway answer their health checks
+- an API key signs in, and Shield accepts it
 - Shield runs its detectors
 - Shield applies policy
 
@@ -32,10 +32,9 @@ The exit code is `0` if every check passes, `1` if any fails, and `2` if a varia
 
 | Check | Look at |
 | --- | --- |
-| AuthN, Shield or Gateway is up | The pod's logs, then its ingress and DNS |
-| Shield is up says `degraded` | Shield has not loaded its policies: see `policy sync failed` in its logs |
-| API key signs in | The key, and that Shield's `HIGHFLAME_AUTH_JWT_ISSUER` equals AuthN's `HIGHFLAME_ISSUER` |
+| AuthN or Gateway is up | The pod's logs, then its ingress and DNS |
+| Shield accepts the API key | Shield's pod and ingress, the key, and that Shield's `HIGHFLAME_AUTH_JWT_ISSUER` equals AuthN's `HIGHFLAME_ISSUER` |
 | Shield detects | The detector's status in Shield's logs |
-| Shield applies policy | Your policies: one of them blocks a harmless prompt, or no policy set has loaded |
+| Shield applies policy | Your policies: one of them blocks a harmless prompt, or no policy set has loaded: see `policy sync failed` in Shield's logs |
 
 To test a model call as well, send one through the gateway with your own provider key. See the [documentation](https://docs.highflame.ai).
