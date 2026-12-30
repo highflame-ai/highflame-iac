@@ -42,7 +42,7 @@ database_subnets                         = [
                                             ]
 redis_node_type                          = "cache.m5.large"
 aurora_instance_db_class                 = "db.r6g.large"
-aurora_engine_version                    = "17.9" # Existing install: keep the version you run
+aurora_engine_version                    = "18.6" # Existing install: keep the version you run
 aurora_master_cluster_region             = "us-east-1"
 aurora_global_cluster_identifier         = ""
 eks_cloudwatch_retention                 = 30
