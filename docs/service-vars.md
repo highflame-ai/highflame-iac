@@ -493,14 +493,14 @@ AuthN and Discovery encrypt the credentials they store when `HIGHFLAME_SECRETS_K
 
 **New install on AWS:** the EKS templates set it. Set `enable_svc_kms = true` in `infra-setup`, and put the output `highflame_svc_kms_key_arn` in place of `${SVC_KMS_KEY_ARN}`.
 
-**New install elsewhere:** set `HIGHFLAME_SECRETS_KEK_URI` to a `vault-transit://<mount>/<key>` key, and `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`. The pods also need `VAULT_ADDR` and `VAULT_TOKEN` or `VAULT_TOKEN_FILE`.
+**New install elsewhere:** set `HIGHFLAME_SECRETS_KEK_URI` to a `vault-transit://<mount>/<key>` key, and `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`. The pods also need `VAULT_ADDR` and `VAULT_TOKEN_FILE` or `VAULT_TOKEN`. Neither service renews the token. `VAULT_TOKEN_FILE` is read again on every call, so the token in it can be replaced while the pods run.
 
 **Existing install:** go in steps, so that no running pod meets a credential it cannot read. Do this for AuthN and for Discovery:
 
-1. Upgrade to the latest release. In older AuthN releases, encrypting many stored credentials at the first start can take longer than the liveness probe allows.
-2. Set only `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS` to the key, and roll out. Every pod can now read encrypted credentials, and none writes them yet.
-3. Set `HIGHFLAME_SECRETS_KEK_URI` to the same key, remove `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS`, and roll out. The service encrypts what it already stores.
-4. Wait for `seal/rewrap pass complete` in the logs. If they say `incomplete`, restart the pods to run it again.
-5. Set `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`.
+1. Upgrade to the latest release, and create the key as for a new install. In the helm values, raise the liveness probe's `initialDelaySeconds` to `90`: at step 3 a service can spend up to a minute encrypting before it answers the probe.
+2. Set `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS` to the key's full URI, for example `awskms://<key ARN>`. Leave out `HIGHFLAME_SECRETS_KEK_URI` and `HIGHFLAME_SECRETS_REQUIRE_KEK`, which the EKS templates set, and roll out. Every pod can now read encrypted credentials, and none writes them yet.
+3. Set `HIGHFLAME_SECRETS_KEK_URI` to exactly the same URI, remove `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS`, and roll out. The service encrypts what it already stores.
+4. Wait for `seal/rewrap pass complete` in the logs. If they say `incomplete`, restart the pods to run it again. A service with no stored credentials logs neither.
+5. Set `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`, and put the liveness probe back.
 
 **Keep the key.** Without it the stored credentials cannot be read, and every connector and connected account must be set up again. Do not set `enable_svc_kms` back to `false`: Terraform would schedule the key for deletion.
