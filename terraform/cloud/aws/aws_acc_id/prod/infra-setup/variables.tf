@@ -228,9 +228,8 @@ variable "aurora_global_cluster_identifier" {
 }
 
 variable "aurora_engine_version" {
-  description = "Aurora PostgreSQL version. The parameter group family follows its major version. On an existing install, set it to the version you run: changing the major version is an upgrade"
+  description = "Aurora PostgreSQL version. The parameter group family follows its major version. On an existing install, set it to the version you run: changing the major version is a one-way upgrade. No default, so that it is always a choice"
   type        = string
-  default     = "18.6"
 }
 
 variable "aurora_instance_db_class" {
