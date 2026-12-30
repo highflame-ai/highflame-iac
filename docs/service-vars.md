@@ -47,6 +47,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `STRIPE_COWORKER_PRICE_ID`| Billing credentials | nil | Only for SaaS
 `HIGHFLAME_EDGE_SYNC_PUBLIC_URL`| Edge sync public url | nil | Only for split deployment
 `HIGHFLAME_EDGE_SYNC_MANAGEMENT_URL`| Edge sync management internal url | `http://highflame-edge-sync-api:8121` | Only for split deployment
+`HIGHFLAME_CAPABILITIES_ENABLED` | The optional products Studio shows. Leave this variable out to show everything, unless the Admin config file has its own `capabilities` list (the air-gapped evaluation stack has one). To show only some products, list every one you want, separated by commas only, for example `cap_ai_gateway,cap_code_agents,cap_observatory`. Products not in the list are hidden from the Studio menus and cards. Leaving out `cap_agent_discovery`, `cap_redteam`, `cap_palisade` or `cap_siem_export` also turns that feature off in Admin. The other products are only hidden, and their pages and APIs still work, so do not use this as access control. An unknown ID, a trailing comma or a placeholder word stops Admin at startup, and the error lists the valid IDs. Needs Admin `1.61.3` or later. | Not set | `cap_ai_gateway`, `cap_agent_discovery`, `cap_code_agents`, `cap_browser_security` (Web AI), `cap_agent_sandbox`, `cap_observatory`, `cap_redteam`, `cap_palisade` (Model Scan), `cap_siem_export` (also has to be turned on for each organization)
 
 ### highflame-authn
 
