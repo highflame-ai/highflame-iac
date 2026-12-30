@@ -55,6 +55,12 @@ secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
+    # Encrypts the credentials this service stores. SVC_KMS_KEY_ARN is the
+    # Terraform output highflame_svc_kms_key_arn (set enable_svc_kms = true).
+    # Existing install? Follow "Turn on encryption of stored credentials" in the
+    # page above first.
+    HIGHFLAME_SECRETS_KEK_URI: "awskms://${SVC_KMS_KEY_ARN}"
+    HIGHFLAME_SECRETS_REQUIRE_KEK: "true"
     # Set to "true" only if AuthN must reach MCP servers on private addresses.
     HIGHFLAME_DOWNSTREAM_ALLOW_PRIVATE_NETWORKS: "false"
 

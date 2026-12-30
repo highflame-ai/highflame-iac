@@ -486,3 +486,21 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `LLM_MODEL` | Model name Ramparts sends with its LLM security-analysis requests, which check MCP tools, prompts and resources for tool poisoning, prompt injection, secrets leakage and similar issues. For Azure, use the deployment's model. The image defaults it to `gpt-4o`. | nil | -
 `LLM_URL` | Full chat-completions endpoint URL, used exactly as given. It must be OpenAI-compatible: accept `Authorization: Bearer` and return the OpenAI response format (Anthropic's native API won't work). An Azure OpenAI URL must include `?api-version=`. The image defaults it to `https://api.openai.com/v1/chat/completions`. | nil | -
 `LLM_API_KEY` | Bearer token sent to `LLM_URL`; if empty, Ramparts falls back to `OPENAI_API_KEY`. **If neither is set, the LLM-based checks are silently skipped** and only the YARA and static checks run, so MCP scans in Observatory and Studio can look clean when they are not. | nil | -
+
+## Turn on encryption of stored credentials
+
+AuthN and Discovery encrypt the credentials they store when `HIGHFLAME_SECRETS_KEK_URI` is set.
+
+**New install on AWS:** the EKS templates set it. Set `enable_svc_kms = true` in `infra-setup`, and put the output `highflame_svc_kms_key_arn` in place of `${SVC_KMS_KEY_ARN}`.
+
+**New install elsewhere:** set `HIGHFLAME_SECRETS_KEK_URI` to a `vault-transit://<mount>/<key>` key, and `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`. The pods also need `VAULT_ADDR` and `VAULT_TOKEN` or `VAULT_TOKEN_FILE`.
+
+**Existing install:** go in steps, so that no running pod meets a credential it cannot read. Do this for AuthN and for Discovery:
+
+1. Upgrade to the latest release. In older AuthN releases, encrypting many stored credentials at the first start can take longer than the liveness probe allows.
+2. Set only `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS` to the key, and roll out. Every pod can now read encrypted credentials, and none writes them yet.
+3. Set `HIGHFLAME_SECRETS_KEK_URI` to the same key, remove `HIGHFLAME_SECRETS_PREVIOUS_KEK_URIS`, and roll out. The service encrypts what it already stores.
+4. Wait for `seal/rewrap pass complete` in the logs. If they say `incomplete`, restart the pods to run it again.
+5. Set `HIGHFLAME_SECRETS_REQUIRE_KEK` to `true`.
+
+**Keep the key.** Without it the stored credentials cannot be read, and every connector and connected account must be set up again. Do not set `enable_svc_kms` back to `false`: Terraform would schedule the key for deletion.
