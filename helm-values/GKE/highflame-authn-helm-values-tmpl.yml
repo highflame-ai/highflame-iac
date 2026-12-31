@@ -76,6 +76,10 @@ volumes:
     secret:
       secretName: highflame-auth-keys
       optional: false
+  - name: mldsa-key
+    secret:
+      secretName: highflame-mldsa-keys
+      optional: false
   # - name: redis-cert-volume
   #   secret:
   #     secretName: highflame-redis-cert
@@ -85,6 +89,10 @@ volumeMounts:
   - name: auth-keys
     mountPath: "/app/keys"
     readOnly: true
+  - name: mldsa-key
+    mountPath: /app/mldsa-key/mldsa-private.json
+    readOnly: true
+    subPath: mldsa-private.json
   # - name: redis-cert-volume
   #   mountPath: "/app/certs/redis-ca.pem"
   #   readOnly: true
