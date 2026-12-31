@@ -149,7 +149,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 
 Variable Name | Variable Value | Default Value | Acceptable Value
 --------------|--------------|--------------|--------------
-`EDGE_AGENT_RELAY_TOKEN` | Edge relay token | nil | Only for data plane edge collector
 `EDGE_COLLECTOR_EXPORT_URL` | Edge collector endpoint | `http://highflame-edge-agent:4319` | Only for data plane edge collector
 
 ### highflame-discovery
