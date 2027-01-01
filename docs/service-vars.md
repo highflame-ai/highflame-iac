@@ -150,7 +150,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 Variable Name | Variable Value | Default Value | Acceptable Value
 --------------|--------------|--------------|--------------
 `HIGHFLAME_INTERNAL_SERVICE_SECRET` | The data plane's own secret. The edge collector presents it to the edge agent's telemetry relay (`X-Edge-Relay-Token`). It never leaves the data plane. | nil | Only for data plane edge collector
-`EDGE_AGENT_RELAY_TOKEN` | **Replaced by `HIGHFLAME_INTERNAL_SERVICE_SECRET`.** A separate relay token the edge collector used to present to the edge agent. The agent still accepts it while it is set, so an existing data plane can move to the shared secret first. Remove it once the collector sends `HIGHFLAME_INTERNAL_SERVICE_SECRET`. | nil | Only for data plane edge collector; not needed for new installs
 `EDGE_COLLECTOR_EXPORT_URL` | Edge collector endpoint | `http://highflame-edge-agent:4319` | Only for data plane edge collector
 
 ### highflame-discovery
@@ -221,7 +220,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_EDGE_ACCOUNT_ID` | Edge integration account ID from control plane | nil | -
 `EDGE_JOIN_TOKEN` | Edge join token from control plane | nil | -
 `HIGHFLAME_INTERNAL_SERVICE_SECRET` | The data plane's own secret, generated for this data plane and never the control plane's value. The agent requires it from the data plane's services: Firehog and Cerberus on the AuthN passthrough (`/v1/local/authn`), and the edge collector on the telemetry relay. It must be the same value as on that data plane's Shield, Firehog, Cerberus and edge collector. | nil | Generated per data plane: `openssl rand -hex 32`
-`EDGE_AGENT_RELAY_TOKEN` | Optional. A separate token for the telemetry relay, kept for data planes installed before `HIGHFLAME_INTERNAL_SERVICE_SECRET` was used there. While it is set, the relay accepts either value. | nil | Not needed for new installs
 
 ### highflame-edge-sync-api
 
